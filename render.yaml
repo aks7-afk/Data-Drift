@@ -1,5 +1,15 @@
 services:
   - type: web
+    name: mlops-web
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python dashboard_web.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11
+
+  - type: web
     name: mlops-api
     runtime: python
     plan: free
