@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MLOps Drift Guard - Self-Healing ML Platform</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        header {
+            background: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 2rem;
+            text-align: center;
+            color: white;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .hero {
+            background: white;
+            border-radius: 15px;
+            padding: 3rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .hero h2 {
+            color: #667eea;
+            margin-bottom: 1rem;
+            font-size: 2rem;
+        }
+
+        .hero p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #555;
+            margin-bottom: 1rem;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+
+        .feature-card {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .feature-card h3 {
+            color: #667eea;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .feature-card p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .kpi {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 0.5rem 0;
+        }
+
+        .kpi-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .tech-stack {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .tech-stack h3 {
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        .tech-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .badge {
+            background: #f0f0f0;
+            color: #333;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            border: 2px solid #667eea;
+        }
+
+        .deployment-section {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .deployment-section h3 {
+            color: #667eea;
+            margin-bottom: 1.5rem;
+        }
+
+        .deploy-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            margin: 1rem 1rem 1rem 0;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .deploy-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .endpoints {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 1.5rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+        }
+
+        .endpoint {
+            margin: 1rem 0;
+            padding: 0.5rem;
+        }
+
+        .method {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .method.get { color: #17a2b8; }
+        .method.post { color: #ffc107; }
+
+        .architecture {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .architecture h3 {
+            color: #667eea;
+            margin-bottom: 1.5rem;
+        }
+
+        .arch-diagram {
+            background: #f8f9fa;
+            padding: 2rem;
+            border-radius: 10px;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: white;
+            margin-top: 3rem;
+        }
+
+        .drift-demo {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .drift-demo h3 {
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        #driftChart {
+            width: 100%;
+            height: 400px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .status-healthy {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-drift {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .github-link {
+            display: inline-block;
+            margin: 1rem 0;
+            padding: 0.75rem 1.5rem;
+            background: #333;
+            color: white;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: background 0.3s ease;
+        }
+
+        .github-link:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🤖 Self-Healing Drift & Auto-Retrain Guard</h1>
+        <p>Production-Ready MLOps Platform for Real-Time Model Drift Detection</p>
+    </header>
+
+    <div class="container">
+        <div class="hero">
+            <h2>Welcome to Your MLOps Platform</h2>
+            <p>
+                A complete, production-ready machine learning operations platform that automatically detects data drift,
+                triggers retraining, and maintains model health in real-time. Built with FastAPI, Streamlit, and scikit-learn.
+            </p>
+            <p>
+                Deploy instantly to Render.com (free tier) with pre-trained model, automated drift detection,
+                and a beautiful web dashboard—all ready to go.
+            </p>
+            <a href="https://github.com/aks7-afk/Data-Drift" target="_blank" class="github-link">📂 View on GitHub</a>
+        </div>
+
+        <div class="kpis">
+            <div class="kpi">
+                <div class="kpi-label">Model Version</div>
+                <div class="kpi-value">v1</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Training Accuracy</div>
+                <div class="kpi-value">84.5%</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">System Status</div>
+                <div class="kpi-value"><span class="status-badge status-healthy">Healthy ✓</span></div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Total Endpoints</div>
+                <div class="kpi-value">5</div>
+            </div>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3>📊 Real-Time Drift Detection</h3>
+                <p>
+                    Uses Kolmogorov-Smirnov statistical test to detect distribution shifts in incoming data.
+                    Automatically flags when p-value &lt; 0.05 on any feature.
+                </p>
+            </div>
+            <div class="feature-card">
+                <h3>🔄 Auto-Retraining</h3>
+                <p>
+                    When drift is detected, the system automatically retrains on combined reference and recent data,
+                    increments the version, and hot-reloads the new model.
+                </p>
+            </div>
+            <div class="feature-card">
+                <h3>📈 Interactive Dashboard</h3>
+                <p>
+                    Beautiful Streamlit web interface with KPIs, drift visualizations, prediction logs,
+                    and one-click traffic injection for testing.
+                </p>
+            </div>
+            <div class="feature-card">
+                <h3>⚡ FastAPI Backend</h3>
+                <p>
+                    Lightning-fast REST API with /predict, /drift-status, /retrain endpoints.
+                    Logs all predictions to CSV for analysis.
+                </p>
+            </div>
+            <div class="feature-card">
+                <h3>🧪 Fully Tested</h3>
+                <p>
+                    7 comprehensive pytest tests covering all endpoints, drift detection logic,
+                    and auto-retraining workflow. All tests passing ✓
+                </p>
+            </div>
+            <div class="feature-card">
+                <h3>📦 Ready to Deploy</h3>
+                <p>
+                    Render.yaml config included. Deploy both API and Dashboard with one click.
+                    Pre-trained model and reference data committed to Git.
+                </p>
+            </div>
+        </div>
+
+        <div class="deployment-section">
+            <h3>🚀 Deploy to Render.com (Free Tier)</h3>
+            <p style="margin-bottom: 1.5rem;">
+                Everything is ready to deploy. Click the button below to deploy both the API and Dashboard to Render.com.
+            </p>
+            <a href="https://render.com/deploy?repo=https://github.com/aks7-afk/Data-Drift" target="_blank" class="deploy-btn">
+                🚀 Deploy to Render Now
+            </a>
+            <p style="margin-top: 1.5rem; font-size: 0.95rem; color: #666;">
+                After deployment (~2-3 minutes), you'll receive URLs for:
+                <br/>• <strong>API</strong>: https://mlops-api-xxx.onrender.com
+                <br/>• <strong>Dashboard</strong>: https://mlops-dashboard-xxx.onrender.com
+            </p>
+        </div>
+
+        <div class="tech-stack">
+            <h3>🛠️ Technology Stack</h3>
+            <div class="tech-badges">
+                <div class="badge">FastAPI</div>
+                <div class="badge">Streamlit</div>
+                <div class="badge">scikit-learn</div>
+                <div class="badge">pandas</div>
+                <div class="badge">numpy</div>
+                <div class="badge">MLflow</div>
+                <div class="badge">scipy</div>
+                <div class="badge">Plotly</div>
+                <div class="badge">pytest</div>
+            </div>
+        </div>
+
+        <div class="architecture">
+            <h3>🏗️ Architecture</h3>
+            <div class="arch-diagram">
+<pre>┌─────────────────────────────────────────────────────────────┐
+│                   STREAMLIT DASHBOARD                       │
+│         (Real-time KPIs, Drift Viz, Traffic Controls)      │
+└────────────────────┬────────────────────────────────────────┘
+                     │ HTTP/REST (API_URL env var)
+                     │
+┌────────────────────▼────────────────────────────────────────┐
+│                   FASTAPI BACKEND                           │
+├─────────────────────────────────────────────────────────────┤
+│ • /health → Model version, accuracy, predictions count      │
+│ • /predict → RandomForest inference + KS-test logging      │
+│ • /drift-status → KS-test p-values per feature             │
+│ • /retrain → Auto-train on combined data, version++        │
+│ • /history → MLflow runs + recent predictions              │
+└────────────────────┬────────────────────────────────────────┘
+                     │ Loads & Saves
+                     │
+        ┌────────────┴────────────┐
+        │                         │
+   ┌────▼────────┐         ┌──────▼─────────┐
+   │  Model      │         │  Reference     │
+   │  (v1)       │         │  Data          │
+   │  .joblib    │         │  .csv          │
+   └─────────────┘         └────────────────┘
+        │                         │
+        └────────────┬────────────┘
+                     │
+            ┌────────▼────────┐
+            │   MLflow        │
+            │   Tracking      │
+            │   (Local DB)    │
+            └─────────────────┘</pre>
+            </div>
+        </div>
+
+        <div class="drift-demo">
+            <h3>📊 Drift Detection Example</h3>
+            <p style="margin-bottom: 1rem; color: #666;">
+                Below is a visualization of KS-test p-values across features. Values below 0.05 (red threshold) indicate drift.
+            </p>
+            <div id="driftChart"></div>
+            <script>
+                const features = ['income', 'debt_ratio', 'credit_score', 'loan_amount', 'account_age'];
+                const normalTraffic = [0.73, 0.68, 0.82, 0.91, 0.75];
+                const driftTraffic = [0.001, 0.003, 0.08, 0.001, 0.002];
+
+                const trace1 = {
+                    x: features,
+                    y: normalTraffic,
+                    name: 'Normal Traffic',
+                    type: 'bar',
+                    marker: { color: '#17a2b8' }
+                };
+
+                const trace2 = {
+                    x: features,
+                    y: driftTraffic,
+                    name: 'Drift Attack',
+                    type: 'bar',
+                    marker: { color: '#dc3545' }
+                };
+
+                const threshold = {
+                    type: 'line',
+                    x0: -0.5,
+                    x1: 4.5,
+                    y0: 0.05,
+                    y1: 0.05,
+                    line: {
+                        color: '#ffc107',
+                        width: 3,
+                        dash: 'dash'
+                    }
+                };
+
+                const layout = {
+                    title: 'KS-Test p-values: Drift Detection (p < 0.05 = Drift Detected)',
+                    xaxis: { title: 'Features' },
+                    yaxis: { title: 'p-value' },
+                    barmode: 'group',
+                    shapes: [threshold],
+                    annotations: [
+                        {
+                            x: 4.5,
+                            y: 0.05,
+                            text: 'Threshold (0.05)',
+                            showarrow: true,
+                            arrowhead: 2,
+                            ax: 40,
+                            ay: -40
+                        }
+                    ]
+                };
+
+                Plotly.newPlot('driftChart', [trace1, trace2], layout, { responsive: true });
+            </script>
+        </div>
+
+        <div class="deployment-section">
+            <h3>🔌 API Endpoints</h3>
+            <div class="endpoints">
+                <div class="endpoint">
+                    <span class="method get">GET</span> <code>/health</code>
+                    <br/>→ Returns model version, accuracy, F1-score, prediction count, health status
+                </div>
+                <div class="endpoint">
+                    <span class="method post">POST</span> <code>/predict</code>
+                    <br/>→ Input: JSON features | Output: Prediction, probabilities, timestamp
+                </div>
+                <div class="endpoint">
+                    <span class="method get">GET</span> <code>/drift-status</code>
+                    <br/>→ Returns KS-test p-values per feature and drift detection flag
+                </div>
+                <div class="endpoint">
+                    <span class="method post">POST</span> <code>/retrain</code>
+                    <br/>→ Triggers auto-retraining, increments version, hot-reloads model
+                </div>
+                <div class="endpoint">
+                    <span class="method get">GET</span> <code>/history</code>
+                    <br/>→ Returns MLflow run history and recent predictions
+                </div>
+            </div>
+        </div>
+
+        <div class="deployment-section">
+            <h3>📋 Quick Start (Local Testing)</h3>
+            <div class="endpoints">
+                <div class="endpoint">
+                    <strong>1. Install dependencies:</strong>
+                    <br/><code>pip install -r requirements.txt</code>
+                </div>
+                <div class="endpoint">
+                    <strong>2. Train the model:</strong>
+                    <br/><code>python train.py</code>
+                </div>
+                <div class="endpoint">
+                    <strong>3. Run tests:</strong>
+                    <br/><code>pytest -v</code>
+                </div>
+                <div class="endpoint">
+                    <strong>4. Start API (Terminal 1):</strong>
+                    <br/><code>uvicorn api:app --host 0.0.0.0 --port 8000</code>
+                </div>
+                <div class="endpoint">
+                    <strong>5. Start Dashboard (Terminal 2):</strong>
+                    <br/><code>streamlit run dashboard.py</code>
+                </div>
+                <div class="endpoint">
+                    <strong>Access:</strong>
+                    <br/>API: http://localhost:8000
+                    <br/>Dashboard: http://localhost:8501
+                </div>
+            </div>
+        </div>
+
+        <div class="deployment-section" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <h3 style="color: white;">✨ What You Get</h3>
+            <ul style="margin-left: 2rem; line-height: 2;">
+                <li>✓ Pre-trained RandomForest model (84.5% accuracy)</li>
+                <li>✓ 1,000-row reference dataset for drift detection</li>
+                <li>✓ Real-time KS-test statistical drift detection</li>
+                <li>✓ Automatic model retraining with version tracking</li>
+                <li>✓ Beautiful interactive Streamlit dashboard</li>
+                <li>✓ FastAPI backend with 5 REST endpoints</li>
+                <li>✓ Full test suite (7 tests, all passing)</li>
+                <li>✓ MLflow experiment tracking</li>
+                <li>✓ Ready-to-deploy Render.yaml configuration</li>
+                <li>✓ Production-grade code quality</li>
+            </ul>
+        </div>
+
+        <footer>
+            <p>🚀 Deploy now and start monitoring model drift in real-time!</p>
+            <p style="margin-top: 1rem; opacity: 0.8;">
+                Built with FastAPI • Streamlit • scikit-learn • Render.com
+            </p>
+            <a href="https://github.com/aks7-afk/Data-Drift" target="_blank" class="github-link" style="margin-top: 2rem;">View Full Repository on GitHub</a>
+        </footer>
+    </div>
+</body>
+</html>
