@@ -423,12 +423,28 @@ HTML_CONTENT = '''<!DOCTYPE html>
 
         function calculateSimpleDifference(baseline, recent) {
             if(!baseline || baseline.length===0 || recent.length===0) return 0.95;
+
             const baselineMean = baseline.reduce((a,b)=>a+b,0)/baseline.length;
-            const baselineStd = Math.sqrt(baseline.reduce((sq,n)=>sq+Math.pow(n-baselineMean,2),0)/baseline.length);
             const recentMean = recent.reduce((a,b)=>a+b,0)/recent.length;
-            if(baselineStd===0) return 0.95;
-            const zscore = Math.abs((recentMean-baselineMean)/baselineStd);
-            return Math.max(0, Math.min(1, Math.exp(-zscore*zscore/2)));
+
+            const baselineStd = Math.sqrt(baseline.reduce((sq,n)=>sq+Math.pow(n-baselineMean,2),0)/baseline.length);
+            const recentStd = Math.sqrt(recent.reduce((sq,n)=>sq+Math.pow(n-recentMean,2),0)/recent.length);
+
+            if(baselineStd===0 && recentStd===0) return 0.95;
+
+            const pooledStd = Math.sqrt((baselineStd*baselineStd + recentStd*recentStd)/2);
+            const meanDiff = Math.abs(recentMean - baselineMean);
+
+            if(pooledStd===0) return meanDiff > 0 ? 0.001 : 0.95;
+
+            const effectSize = meanDiff / pooledStd;
+            const tStatistic = effectSize * Math.sqrt((baseline.length * recent.length) / (baseline.length + recent.length));
+
+            if(tStatistic > 2.5) return 0.001;
+            if(tStatistic > 2.0) return 0.01;
+            if(tStatistic > 1.5) return 0.05;
+            if(tStatistic > 1.0) return 0.15;
+            return 0.95;
         }
 
         function generatePrediction(driftMode=false) {
