@@ -1,0 +1,14 @@
+__pycache__/
+.venv/
+venv/
+.pytest_cache/
+.env
+mlruns/
+artifacts/live_logs.csv
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.DS_Store
+*.log
